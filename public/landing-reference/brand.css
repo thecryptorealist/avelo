@@ -106,7 +106,7 @@ footer > svg { display: none; }
 
 :root { color-scheme: light; }
 
-main section:is(#overview, #capabilities, #workflows, #api) {
+main section:is(#overview, #capabilities, #memory, #agents, #workflows, #api) {
   scroll-margin-top: calc(var(--header-height, 72px) + 12px);
 }
 

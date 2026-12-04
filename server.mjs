@@ -116,7 +116,9 @@ const server=createServer(async (req,res)=>{
       return json(res,404,{error:'Asset not found.'});
     }
     if(!authorized(req)) {
-      res.setHeader('WWW-Authenticate','Basic realm="Letronna"');
+      if(path==='/workspace'||path==='/workspace/') {
+        res.setHeader('WWW-Authenticate','Basic realm="Letronna"');
+      }
       return json(res,401,{error:'Sign in with the workspace access token.'});
     }
     if(req.method==='GET'&&Object.hasOwn(staticFiles,path)) {
