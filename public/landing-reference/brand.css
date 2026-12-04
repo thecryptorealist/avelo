@@ -111,5 +111,5 @@ main section:is(#overview, #capabilities, #workflows, #api) {
 }
 
 /* The shared API illustration includes two side-by-side panels. */
-#api img[src$="/docs-layer-1.svg"] { clip-path: inset(0 0 0 44.5%); }
+#api img[alt="Docs Layer 1"] { clip-path: inset(0 0 0 44.5%); }
 #api div:has(> picture > img[alt="Docs Layer 2"]) { display: none; }
