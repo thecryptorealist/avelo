@@ -10,9 +10,11 @@ const host=process.env.HOST || '127.0.0.1';
 const railwayDomain=process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
 const railwayOrigin=railwayDomain?new URL('https://'+railwayDomain):null;
 const configuredOrigin=process.env.LETRONNA_ORIGIN?new URL(process.env.LETRONNA_ORIGIN):railwayOrigin;
-const token=process.env.LETRONNA_ACCESS_TOKEN;
-if(host!=='127.0.0.1'&&(!configuredOrigin||configuredOrigin.protocol!=='https:'||!token||token.length<24))
-  throw new Error('Public binding requires an HTTPS LETRONNA_ORIGIN and an access token of at least 24 characters.');
+const token=railwayOrigin?undefined:process.env.LETRONNA_ACCESS_TOKEN;
+if(host!=='127.0.0.1'&&configuredOrigin?.protocol!=='https:')
+  throw new Error('Public binding requires an HTTPS origin.');
+if(host!=='127.0.0.1'&&!railwayOrigin&&(!token||token.length<24))
+  throw new Error('Public binding outside Railway requires an access token of at least 24 characters.');
 const port=Number(process.env.PORT || 3210);
 const expectedOrigins=['http://localhost:'+port,'http://127.0.0.1:'+port,configuredOrigin?.origin,railwayOrigin?.origin].filter(Boolean);
 const expectedHosts=new Set(expectedOrigins.map(origin=>new URL(origin).host));
@@ -44,7 +46,7 @@ function landingAsset(url) {
 }
 const chain={id:99801,name:'Elysium Testnet',symbol:'HYPE',
   publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
-  address:process.env.ELYSIUM_VAULT_ADDRESS || '', backgroundPayments:process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured()};
+  address:process.env.ELYSIUM_VAULT_ADDRESS || '', backgroundPayments:!railwayOrigin&&(process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured())};
 const json=(res,status,value)=>res.writeHead(status,{'content-type':'application/json; charset=utf-8'}).end(JSON.stringify(value));
 
 async function rawBody(req) {
@@ -171,6 +173,7 @@ const server=createServer(async (req,res)=>{
     }
     if(req.method==='DELETE'&&file)return await store.deleteFile(file[1])?json(res,200,{ok:true}):json(res,404,{error:'File not found.'});
     if(req.method==='POST'&&path==='/api/payments') {
+      if(railwayOrigin)return json(res,403,{error:'Background payments are unavailable in the public workspace. Use a connected wallet to approve payments.'});
       if(!chain.backgroundPayments)return json(res,503,{error:'Configure the Elysium background signer first.'});
       const data=await body(req);
       let payment;
