@@ -23,28 +23,3 @@ if (new URLSearchParams(location.search).get('hero') !== 'coin') {
     window.addEventListener('pagehide', () => observer.disconnect(), {once: true});
   }
 }
-
-function mountThemeControls() {
-  const desktop = document.querySelector('header div.max-lg\\:hidden:has(> a[href^="/workspace"])');
-  const menu = document.querySelector('header button[aria-controls="mobile-navigation"]');
-  for (const [anchor, mobile] of [[desktop, false], [menu, true]]) {
-    if (!anchor || (mobile ? anchor.previousElementSibling : anchor.firstElementChild)?.hasAttribute('data-theme-toggle')) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = mobile ? 'theme-toggle theme-toggle-mobile' : 'theme-toggle';
-    button.setAttribute('data-theme-toggle', '');
-    button.setAttribute('aria-label', 'Dark mode');
-    const icon = document.createElement('span');
-    icon.setAttribute('aria-hidden', 'true');
-    button.append(icon);
-    if (mobile) anchor.before(button);
-    else anchor.prepend(button);
-    document.dispatchEvent(new Event('letronna:theme-control-ready'));
-  }
-}
-const landingRoot = document.getElementById('__next');
-if (landingRoot) {
-  const observer = new MutationObserver(mountThemeControls);
-  observer.observe(landingRoot, {childList: true, subtree: true});
-  mountThemeControls();
-}

@@ -34,9 +34,6 @@
   --avelo-disc: #387747;
   color: #fafafa;
 }
-:root[data-theme="dark"] :is(.avelo-wordmark, #__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])) {
-  --avelo-disc: #515151;
-}
 
 .avelo-opening { display: none; }
 
@@ -51,10 +48,6 @@
     background: #f4faed;
     color: #090f05;
     animation: avelo-opening-out 2s ease both;
-  }
-  :root[data-theme="dark"] .avelo-opening {
-    background: #080808;
-    color: #f5f5f5;
   }
   .avelo-opening .avelo-wordmark { font-size: min(9.6vw, 8.5rem); }
   .avelo-opening .avelo-wordmark::before {
