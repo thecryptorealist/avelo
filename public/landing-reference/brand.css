@@ -106,6 +106,14 @@ footer > svg { display: none; }
 
 :root { color-scheme: light; }
 
+@media (max-width: 63.999rem) {
+  header button[aria-controls="mobile-navigation"] {
+    min-width: 44px;
+    min-height: 44px;
+    justify-items: end;
+  }
+}
+
 main section:is(#overview, #capabilities, #memory, #agents, #workflows, #api) {
   scroll-margin-top: calc(var(--header-height, 72px) + 12px);
 }

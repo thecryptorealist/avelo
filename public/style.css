@@ -151,6 +151,8 @@ dialog::backdrop { background: #000a; }
   :root { --gutter: 16px; }
   .shell { padding-top: 12px; }
   .workspace-header { top: 8px; }
+  .workspace-header :is(nav button, .header-actions button) { min-height: 44px; }
+  :is(input, textarea, select) { font-size: 16px; }
   .logo { padding-inline: 0; }
   .work-grid { grid-template-columns: 1fr; }
   .run-history { grid-row: auto; grid-column: auto; }
