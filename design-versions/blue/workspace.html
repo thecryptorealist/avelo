@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letronna · Agent Workspace</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<div class="shell">
+  <aside>
+    <a class="logo" href="/"><span class="mark">L</span> Letronna</a>
+    <nav aria-label="Workspace"><button class="active" data-view="workspace">Workspace</button><button data-view="memory">Memory</button><button data-view="files">Files</button><button data-view="wallet">Spending vault</button><button data-view="integrations">Integrations</button></nav>
+    <div class="network"><span class="dot"></span><div>Elysium Testnet<small>Network 99801</small></div></div>
+  </aside>
+  <main>
+    <header><span id="workspace-location">Workspace</span><div class="header-actions"><span class="tag" id="worker-state">Checking worker</span><button class="secondary" id="connect">Connect wallet</button></div></header>
+    <div id="notice" role="status" hidden></div>
+    <section data-panel="workspace">
+      <div class="intro"><h1>Runs</h1><p>Queue work and review the results.</p></div>
+      <dl class="metrics" aria-label="Recent run counts">
+        <div><dt>Queued or running</dt><dd id="active-count">0</dd></div>
+        <div><dt>Completed</dt><dd id="completed-count">0</dd></div>
+        <div><dt>Recurring services</dt><dd id="scheduled-count">0</dd></div>
+      </dl>
+      <div class="work-grid run-grid">
+        <form id="create" class="stack run-form">
+        <h2>New workflow</h2>
+        <label>Objective<input name="goal" placeholder="Plan the next product launch" maxlength="160" required></label>
+        <label>Workflow<select name="kind"><option value="brief">Organize a brief</option><option value="checklist">Build a checklist</option><option value="page">Generate a static page</option><option value="team">Plan, draft and review</option><option value="code">Build a JavaScript module</option><option value="script">Run a restricted JavaScript script</option></select></label>
+        <label>Reference notes<textarea name="notes" placeholder="Add the source material or one action per line." rows="5" maxlength="16000"></textarea><small>Use file: filename or web: https://… on a separate line to include a source.</small></label>
+        <details class="schedule-fields"><summary>Scheduling</summary><div class="stack"><label>Run at <small>Optional</small><input type="datetime-local" name="due"></label>
+        <label>Repeat every (minutes)<input name="repeatMinutes" type="number" min="5" max="43200" placeholder="One-time run"></label></div></details><button class="primary">Queue workflow</button>
+      </form>
+        <div class="run-history">
+          <div class="heading run-heading"><h2>Run history</h2><span id="count">Loading runs</span></div>
+          <div class="run-filters">
+            <label>Find a run<input type="search" id="run-search" placeholder="Search objectives"></label>
+            <label>Status<select id="run-status"><option value="">All statuses</option><option value="queued">Queued</option><option value="running">Running</option><option value="completed">Completed</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></label>
+          </div>
+          <div id="runs" class="run-list"></div>
+          <div class="schedule-list"><h2>Recurring services</h2><div id="schedules"></div></div>
+        </div>
+      </div>
+    </section>
+    <section data-panel="memory" hidden>
+      <div class="intro"><h1>Memory</h1><p>Saved instructions are included in briefs and checklists when a run starts.</p></div>
+      <div class="work-grid"><form id="remember" class="card stack"><h2>Save an instruction</h2><label>Instruction<textarea name="note" rows="4" maxlength="1000" required placeholder="Use plain language and include acceptance criteria."></textarea></label><button class="primary">Save instruction</button></form><div class="card stack"><h2>Saved instructions</h2><div id="notes"></div></div></div>
+    </section>
+    <section data-panel="files" hidden>
+      <div class="intro"><h1>Files</h1><p>Add text references that workflows can read by name.</p></div>
+      <div class="work-grid"><form id="file" class="card stack"><h2>Save a source file</h2><label>Filename<input name="name" required maxlength="80" placeholder="product-notes.md"></label><label>File contents<textarea name="content" rows="8" required maxlength="32000"></textarea></label><div class="entry-footer"><button class="primary">Save file</button><button type="reset" class="secondary">Clear</button></div></form><div class="card stack"><h2>Available files</h2><div id="files"></div></div></div>
+    </section>
+    <section data-panel="wallet" hidden>
+      <div class="intro"><h1>Spending vault</h1><p>Fund a vault and constrain an operator’s payments using limits enforced onchain.</p></div>
+      <div class="work-grid"><div class="card stack">
+        <h2>Vault connection</h2><p id="wallet-status">Connect a browser wallet to use chain 99801.</p>
+        <form id="attach" class="stack"><label>Vault address<input name="address" placeholder="0x…" pattern="0x[a-fA-F0-9]{40}" required></label><button class="secondary">Load vault</button></form>
+        <button class="primary" id="deploy">Deploy a testnet vault</button>
+        <div id="vault-info"></div>
+        <form id="background-pay" class="stack" hidden><h2>Background payment</h2><label>Recipient<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label>Testnet HYPE<input name="amount" required inputmode="decimal"></label><button class="secondary">Authorize and queue payment</button></form>
+      </div><div class="card stack" id="controls" hidden>
+        <h2>Vault controls</h2>
+        <form id="fund" class="stack"><label>Deposit amount (HYPE)<input name="amount" inputmode="decimal" required></label><button class="secondary">Deposit</button></form>
+        <form id="policy" class="stack"><label>Operator address<input name="operator" required pattern="0x[a-fA-F0-9]{40}"></label><label>Daily limit (HYPE)<input name="daily" required inputmode="decimal"></label><label>Per-payment limit (HYPE)<input name="per" required inputmode="decimal"></label><button class="secondary">Set policy</button></form>
+        <form id="allow" class="stack"><label>Recipient address<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label class="checkbox"><input name="enabled" type="checkbox" checked> Allow recipient</label><button class="secondary">Update allowlist</button></form>
+        <form id="pay" class="stack"><label>Pay recipient<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label>Payment amount (HYPE)<input name="amount" required inputmode="decimal"></label><button class="secondary">Send payment as operator</button></form>
+        <form id="withdraw" class="stack"><label>Withdraw amount (HYPE)<input name="amount" required inputmode="decimal"></label><button class="secondary">Withdraw to owner</button></form>
+      </div></div>
+    </section>
+    <section data-panel="integrations" hidden>
+      <div class="intro"><h1>Integrations</h1><p>Send work to Letronna from messaging apps or your own software.</p></div>
+      <div class="work-grid"><div class="card stack"><h2>Connectors</h2><div id="connectors"></div></div><div class="card stack"><h2>Runtime</h2><div id="runtime"></div><h2>Workspace API</h2><p>Submit workflows to <code>POST /api/runs</code> and retrieve an artifact from <code>GET /api/artifacts/:runId</code>.</p></div></div>
+    </section>
+    <dialog id="run-dialog" aria-labelledby="detail-title"><div class="detail stack"><div class="heading"><h2 id="detail-title">Run details</h2><form method="dialog"><button class="secondary">Close</button></form></div><div id="detail-content" class="stack"></div></div></dialog>
+  </main>
+</div></body></html>

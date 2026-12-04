@@ -1,0 +1,45 @@
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      HOST: 0.0.0.0
+      LETRONNA_ORIGIN: https://${LETRONNA_DOMAIN:?Set LETRONNA_DOMAIN}
+      LETRONNA_ACCESS_TOKEN: ${LETRONNA_ACCESS_TOKEN:?Set workspace access token}
+      ELYSIUM_VAULT_ADDRESS: ${ELYSIUM_VAULT_ADDRESS:-}
+      ELYSIUM_PUBLIC_RPC_URL: ${ELYSIUM_PUBLIC_RPC_URL:-}
+      LETRONNA_BACKGROUND_PAYMENTS: ${LETRONNA_BACKGROUND_PAYMENTS:-0}
+      LETRONNA_TELEGRAM_SECRET: ${LETRONNA_TELEGRAM_SECRET:-}
+      LETRONNA_TELEGRAM_CHAT: ${LETRONNA_TELEGRAM_CHAT:-}
+      LETRONNA_SLACK_SIGNING_SECRET: ${LETRONNA_SLACK_SIGNING_SECRET:-}
+      LETRONNA_SLACK_TEAM: ${LETRONNA_SLACK_TEAM:-}
+      LETRONNA_DISCORD_PUBLIC_KEY: ${LETRONNA_DISCORD_PUBLIC_KEY:-}
+      LETRONNA_DISCORD_GUILD: ${LETRONNA_DISCORD_GUILD:-}
+    volumes: ["workspace:/data"]
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["node","worker.mjs"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-}
+      LETRONNA_WEB_ORIGINS: ${LETRONNA_WEB_ORIGINS:-}
+      LETRONNA_MODEL_URL: ${LETRONNA_MODEL_URL:-}
+      LETRONNA_MODEL_NAME: ${LETRONNA_MODEL_NAME:-}
+      LETRONNA_MODEL_KEY: ${LETRONNA_MODEL_KEY:-}
+      LETRONNA_OPERATOR_KEY: ${LETRONNA_OPERATOR_KEY:-}
+      ELYSIUM_RPC_URL: ${ELYSIUM_RPC_URL:-}
+      ELYSIUM_VAULT_ADDRESS: ${ELYSIUM_VAULT_ADDRESS:-}
+    volumes: ["workspace:/data"]
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      LETRONNA_DOMAIN: ${LETRONNA_DOMAIN:?Set LETRONNA_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    ports: ["80:80","443:443"]
+    restart: unless-stopped
+volumes:
+  workspace:
+  certificates:

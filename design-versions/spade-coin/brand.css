@@ -1,0 +1,10 @@
+header a[aria-label="Back to Home"] svg { display: none; }
+header a[aria-label="Back to Home"]::before {
+  content: "Letronna";
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -.055em;
+}
+footer > svg,
+footer a[aria-label="Back to Home"] svg { display: none; }
+footer a[aria-label="Back to Home"]::before { content: "Letronna"; }

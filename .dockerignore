@@ -1,0 +1,10 @@
+*
+!package*.json
+!Dockerfile
+!*.mjs
+!public/
+!public/**
+!contracts/
+!contracts/**
+!scripts/
+!scripts/**

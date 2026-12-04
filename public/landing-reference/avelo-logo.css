@@ -1,0 +1,88 @@
+@font-face {
+  font-family: Avelo Display;
+  src: url("/_next/static/immutable/media/NaNSuperXSansDisplay_VF_TRIAL-s.p.2o67tkgpyox83.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:is(.avelo-wordmark, :where(#__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"]))) {
+  --avelo-disc: #68b958;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  min-height: 1.65em;
+  padding-inline: .32em .12em;
+  font: 850 1.55rem / 1 "Avelo Display", Arial, sans-serif;
+  letter-spacing: -.075em;
+  text-decoration: none;
+}
+:is(.avelo-wordmark, :where(#__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])))::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: 0;
+  width: 1.56em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--avelo-disc);
+}
+#__next :is(header a[aria-label="Back to Home"], footer .w-22:has(> svg[viewBox="0 0 133 22"])) > svg { display: none; }
+#__next :is(header a[aria-label="Back to Home"], footer .w-22:has(> svg[viewBox="0 0 133 22"]))::after { content: "AVELO"; }
+:is(.workspace-header .avelo-wordmark, #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])) {
+  --avelo-disc: #387747;
+  color: #fafafa;
+}
+:root[data-theme="dark"] :is(.avelo-wordmark, #__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])) {
+  --avelo-disc: #515151;
+}
+
+.avelo-opening { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .avelo-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    background: #f4faed;
+    color: #090f05;
+    animation: avelo-opening-out 2s ease both;
+  }
+  :root[data-theme="dark"] .avelo-opening {
+    background: #080808;
+    color: #f5f5f5;
+  }
+  .avelo-opening .avelo-wordmark { font-size: min(9.6vw, 8.5rem); }
+  .avelo-opening .avelo-wordmark::before {
+    animation: avelo-disc-travel 1.52s ease-in-out both, avelo-disc-hop 1.52s both, avelo-disc-appear 220ms ease-out both;
+  }
+  .avelo-opening .avelo-wordmark span { animation: avelo-word-in 460ms cubic-bezier(.2,.7,.25,1) 100ms both; }
+}
+
+@keyframes avelo-disc-travel {
+  0% { translate: max(-.65em, -8vw) 0; }
+  53% { translate: min(1.65em, 23vw) 0; }
+  100% { translate: 0 0; }
+}
+@keyframes avelo-disc-hop {
+  0%, 53% { transform: translateY(0); animation-timing-function: ease-out; }
+  25% { transform: translateY(-.38em); animation-timing-function: ease-in; }
+  73% { transform: translateY(-.16em); animation-timing-function: cubic-bezier(.4, 0, .65, 1); }
+  100% { transform: translateY(0); }
+}
+@keyframes avelo-disc-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes avelo-word-in {
+  from { opacity: 0; transform: translateY(.16em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes avelo-opening-out {
+  0%, 73% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}

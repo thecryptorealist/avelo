@@ -1,0 +1,7 @@
+node_modules/
+.letronna/
+.env*
+!.env.example
+artifacts/
+cache/
+out/
