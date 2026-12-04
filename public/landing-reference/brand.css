@@ -109,3 +109,7 @@ footer > svg { display: none; }
 main section:is(#overview, #capabilities, #workflows, #api) {
   scroll-margin-top: calc(var(--header-height, 72px) + 12px);
 }
+
+/* The shared API illustration includes two side-by-side panels. */
+#api img[src$="/docs-layer-1.svg"] { clip-path: inset(0 0 0 44.5%); }
+#api div:has(> picture > img[alt="Docs Layer 2"]) { display: none; }
