@@ -97,13 +97,9 @@ const server=createServer(async (req,res)=>{
       if(result.input)await store.queueEvent(result.event,result.input.goal,result.input.notes);
       return json(res,200,result.response);
     }
-    if(!authorized(req)) {
-      res.setHeader('WWW-Authenticate','Basic realm="Letronna"');
-      return json(res,401,{error:'Sign in with the workspace access token.'});
-    }
-    if(req.method==='GET'&&Object.hasOwn(staticFiles,path)) {
-      const [file,type]=staticFiles[path];
-      if(path==='/') res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    if(req.method==='GET'&&path==='/') {
+      const [file,type]=staticFiles['/'];
+      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       return res.writeHead(200,{'content-type':type}).end(await readFile(new URL('./public/'+file,import.meta.url)));
     }
     const asset=req.method==='GET' && landingAsset(requestUrl);
@@ -114,6 +110,18 @@ const server=createServer(async (req,res)=>{
         return null;
       });
       if(contents) return res.writeHead(200,{'content-type':type}).end(contents);
+      return json(res,404,{error:'Asset not found.'});
+    }
+    if(req.method==='GET'&&(path==='/favicon.ico'||path.startsWith('/favicons/')||path.startsWith('/_next/'))) {
+      return json(res,404,{error:'Asset not found.'});
+    }
+    if(!authorized(req)) {
+      res.setHeader('WWW-Authenticate','Basic realm="Letronna"');
+      return json(res,401,{error:'Sign in with the workspace access token.'});
+    }
+    if(req.method==='GET'&&Object.hasOwn(staticFiles,path)) {
+      const [file,type]=staticFiles[path];
+      return res.writeHead(200,{'content-type':type}).end(await readFile(new URL('./public/'+file,import.meta.url)));
     }
     if(req.method==='GET'&&path==='/api/runtime') {
       const runtime=await store.runtime();
