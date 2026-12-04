@@ -108,19 +108,23 @@ const server=createServer(async (req,res)=>{
     if(asset) {
       const [file,type]=asset;
       const isRiveRuntime=path==='/landing-reference/@rive-app/webgl2@2.54.0/rive.wasm';
-      const gzip=isRiveRuntime && String(req.headers['accept-encoding']||'').split(',').some(coding=>{
+      const isRiveScene=file.pathname.endsWith('.riv');
+      const canCompress=isRiveRuntime||isRiveScene;
+      const acceptsGzip=canCompress && String(req.headers['accept-encoding']||'').split(',').some(coding=>{
         const [name,quality]=coding.trim().split(/\s*;\s*/);
         return name==='gzip'&&(!quality||Number(quality.replace(/^q=/,''))>0);
       });
-      const contents=await readFile(gzip?new URL(file.href+'.gz'):file).catch(error=>{
+      const readAsset=url=>readFile(url).catch(error=>{
         if(error.code!=='ENOENT') throw error;
         return null;
       });
+      const compressed=acceptsGzip?await readAsset(new URL(file.href+'.gz')):null;
+      const contents=compressed??await readAsset(file);
       if(contents) {
-        if(isRiveRuntime) {
+        if(canCompress) {
           res.setHeader('Vary','Accept-Encoding');
-          res.setHeader('Cache-Control','public, max-age=31536000, immutable');
-          if(gzip)res.setHeader('Content-Encoding','gzip');
+          res.setHeader('Cache-Control',isRiveRuntime?'public, max-age=31536000, immutable':'public, max-age=86400');
+          if(compressed)res.setHeader('Content-Encoding','gzip');
         }
         return res.writeHead(200,{'content-type':type}).end(contents);
       }
