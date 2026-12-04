@@ -7,11 +7,15 @@ import {filename} from './tools.mjs';
 import {paymentConfigured,paymentRequest} from './payments.mjs';
 
 const host=process.env.HOST || '127.0.0.1';
-const configuredOrigin=process.env.LETRONNA_ORIGIN?new URL(process.env.LETRONNA_ORIGIN):null;
+const railwayDomain=process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+const railwayOrigin=railwayDomain?new URL('https://'+railwayDomain):null;
+const configuredOrigin=process.env.LETRONNA_ORIGIN?new URL(process.env.LETRONNA_ORIGIN):railwayOrigin;
 const token=process.env.LETRONNA_ACCESS_TOKEN;
 if(host!=='127.0.0.1'&&(!configuredOrigin||configuredOrigin.protocol!=='https:'||!token||token.length<24))
   throw new Error('Public binding requires an HTTPS LETRONNA_ORIGIN and an access token of at least 24 characters.');
 const port=Number(process.env.PORT || 3210);
+const expectedOrigins=['http://localhost:'+port,'http://127.0.0.1:'+port,configuredOrigin?.origin,railwayOrigin?.origin].filter(Boolean);
+const expectedHosts=new Set(expectedOrigins.map(origin=>new URL(origin).host));
 const store=await openDatabase();
 const staticFiles={
   '/':['index.html','text/html; charset=utf-8'],
@@ -76,8 +80,13 @@ const server=createServer(async (req,res)=>{
   const path=requestUrl.pathname;
   if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true});
   const origin=req.headers.origin;
-  const expected=['http://localhost:'+port,'http://127.0.0.1:'+port,configuredOrigin?.origin].filter(Boolean);
-  if(!expected.some(candidate=>new URL(candidate).host===req.headers.host) || (origin&&!expected.includes(origin))) {
+  // Railway supplies the original public hostname separately when forwarding requests.
+  const forwardedHost=railwayOrigin && req.headers['x-forwarded-proto']==='https'
+    ? req.headers['x-forwarded-host'] : undefined;
+  const knownForwardedHost=forwardedHost &&
+    (forwardedHost===railwayOrigin?.host || forwardedHost===configuredOrigin?.host);
+  if((!expectedHosts.has(req.headers.host) && !knownForwardedHost)
+    || (origin&&!expectedOrigins.includes(origin))) {
     return json(res,403,{error:'Request origin is not allowed.'});
   }
   try {
