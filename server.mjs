@@ -107,11 +107,23 @@ const server=createServer(async (req,res)=>{
     const asset=req.method==='GET' && landingAsset(requestUrl);
     if(asset) {
       const [file,type]=asset;
-      const contents=await readFile(file).catch(error=>{
+      const isRiveRuntime=path==='/landing-reference/@rive-app/webgl2@2.54.0/rive.wasm';
+      const gzip=isRiveRuntime && String(req.headers['accept-encoding']||'').split(',').some(coding=>{
+        const [name,quality]=coding.trim().split(/\s*;\s*/);
+        return name==='gzip'&&(!quality||Number(quality.replace(/^q=/,''))>0);
+      });
+      const contents=await readFile(gzip?new URL(file.href+'.gz'):file).catch(error=>{
         if(error.code!=='ENOENT') throw error;
         return null;
       });
-      if(contents) return res.writeHead(200,{'content-type':type}).end(contents);
+      if(contents) {
+        if(isRiveRuntime) {
+          res.setHeader('Vary','Accept-Encoding');
+          res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+          if(gzip)res.setHeader('Content-Encoding','gzip');
+        }
+        return res.writeHead(200,{'content-type':type}).end(contents);
+      }
       return json(res,404,{error:'Asset not found.'});
     }
     if(req.method==='GET'&&(path==='/favicon.ico'||path.startsWith('/favicons/')||path.startsWith('/_next/'))) {
