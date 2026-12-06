@@ -1,5 +1,7 @@
 import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {workflows} from './workflows.mjs';
 import {openDatabase} from './database.mjs';
 import {inbound,safeEqual} from './integrations.mjs';
@@ -44,8 +46,9 @@ function landingAsset(url) {
   return [new URL('./public/landing-reference'+file,import.meta.url),landingAssetTypes[extension]];
 }
 const chain={id:99801,name:'Elysium Testnet',symbol:'HYPE',
-  publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
-  address:process.env.ELYSIUM_VAULT_ADDRESS || '', backgroundPayments:!railwayOrigin&&(process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured())};
+  publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || (railwayOrigin?'https://testnet-rpc.elysium.kinetiq.xyz':''),
+  address:process.env.ELYSIUM_VAULT_ADDRESS || (railwayOrigin?'0x391b2349F137aA319cdD2f9EB4362b55E21140e3':''),
+  backgroundPayments:!railwayOrigin&&(process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured())};
 const json=(res,status,value)=>res.writeHead(status,{'content-type':'application/json; charset=utf-8'}).end(JSON.stringify(value));
 
 async function rawBody(req) {
@@ -236,4 +239,26 @@ const server=createServer(async (req,res)=>{
     return json(res,500,{error:'Letronna could not complete the request.'});
   }
 });
-server.listen(port,host,()=>console.log('Letronna listening on '+host+':'+port));
+server.listen(port,host,()=>{
+  console.log('Letronna listening on '+host+':'+port);
+  // The SQLite queue is local to this container, so its worker must run here too.
+  if(!railwayOrigin||process.env.DATABASE_URL)return;
+  const worker=spawn(process.execPath,[fileURLToPath(new URL('./worker.mjs',import.meta.url))],{stdio:'inherit'});
+  let stopping=false;
+  const stop=()=>{
+    if(stopping)return;
+    stopping=true;
+    worker.kill('SIGTERM');
+    server.close(()=>{void store.close();});
+  };
+  const workerFailed=()=>{
+    if(stopping)return;
+    console.error('Avelo’s Railway worker stopped unexpectedly.');
+    process.exitCode=1;
+    stop();
+  };
+  worker.once('error',workerFailed);
+  worker.once('exit',workerFailed);
+  process.once('SIGINT',stop);
+  process.once('SIGTERM',stop);
+});
