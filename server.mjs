@@ -19,19 +19,31 @@ const port=Number(process.env.PORT || 3210);
 const expectedOrigins=['http://localhost:'+port,'http://127.0.0.1:'+port,configuredOrigin?.origin,railwayOrigin?.origin].filter(Boolean);
 const expectedHosts=new Set(expectedOrigins.map(origin=>new URL(origin).host));
 const store=await openDatabase();
-const publicFiles={
-  '/':['index.html','text/html; charset=utf-8'],
-  '/landing.css':['landing.css','text/css; charset=utf-8'],
-  '/avelo-logo.css':['avelo-logo.css','text/css; charset=utf-8'],
-  '/avelo-favicon.png':['avelo-favicon.png','image/png'],
-  '/favicon.ico':['avelo-favicon.png','image/png']
-};
 const staticFiles={
+  '/':['index.html','text/html; charset=utf-8'],
   '/workspace':['workspace.html','text/html; charset=utf-8'],
   '/workspace/':['workspace.html','text/html; charset=utf-8'],
+  '/landing.css':['landing.css','text/css; charset=utf-8'],
   '/app.js':['app.js','text/javascript; charset=utf-8'],
   '/style.css':['style.css','text/css; charset=utf-8']
 };
+const landingAssetTypes={
+  css:'text/css; charset=utf-8', js:'text/javascript; charset=utf-8',
+  woff2:'font/woff2', wasm:'application/wasm', riv:'application/octet-stream',
+  svg:'image/svg+xml', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg',
+  webp:'image/webp', mp4:'video/mp4', webm:'video/webm', avif:'image/avif'
+};
+function landingAsset(url) {
+  let {pathname}=url;
+  if(pathname==='/_next/image/') pathname=url.searchParams.get('url') || '';
+  pathname=pathname.replace(/^https:\/\/spadewp\.wpenginepowered\.com(?=\/wp-content\/uploads\/)/,'');
+  if(!/^\/(?:_next\/static|wp-content\/uploads|landing-reference)\/(?:[\w@.-]+\/)*[\w@.-]+\.[a-z0-9]+$/i.test(pathname)
+    || pathname.split('/').some(segment=>segment==='..'||segment==='.')) return null;
+  const extension=pathname.split('.').at(-1).toLowerCase();
+  if(!Object.hasOwn(landingAssetTypes,extension)) return null;
+  const file=pathname.replace(/^\/landing-reference\//,'/');
+  return [new URL('./public/landing-reference'+file,import.meta.url),landingAssetTypes[extension]];
+}
 const chain={id:99801,name:'Elysium Testnet',symbol:'HYPE',
   publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
   address:process.env.ELYSIUM_VAULT_ADDRESS || '', backgroundPayments:!railwayOrigin&&(process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured())};
@@ -87,9 +99,39 @@ const server=createServer(async (req,res)=>{
       if(result.input)await store.queueEvent(result.event,result.input.goal,result.input.notes);
       return json(res,200,result.response);
     }
-    if(req.method==='GET'&&Object.hasOwn(publicFiles,path)) {
-      const [file,type]=publicFiles[path];
+    if(req.method==='GET'&&path==='/') {
+      const [file,type]=staticFiles['/'];
+      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       return res.writeHead(200,{'content-type':type}).end(await readFile(new URL('./public/'+file,import.meta.url)));
+    }
+    const asset=req.method==='GET' && landingAsset(requestUrl);
+    if(asset) {
+      const [file,type]=asset;
+      const isRiveRuntime=path==='/landing-reference/@rive-app/webgl2@2.54.0/rive.wasm';
+      const isRiveScene=file.pathname.endsWith('.riv');
+      const canCompress=isRiveRuntime||isRiveScene;
+      const acceptsGzip=canCompress && String(req.headers['accept-encoding']||'').split(',').some(coding=>{
+        const [name,quality]=coding.trim().split(/\s*;\s*/);
+        return name==='gzip'&&(!quality||Number(quality.replace(/^q=/,''))>0);
+      });
+      const readAsset=url=>readFile(url).catch(error=>{
+        if(error.code!=='ENOENT') throw error;
+        return null;
+      });
+      const compressed=acceptsGzip?await readAsset(new URL(file.href+'.gz')):null;
+      const contents=compressed??await readAsset(file);
+      if(contents) {
+        if(canCompress) {
+          res.setHeader('Vary','Accept-Encoding');
+          res.setHeader('Cache-Control',isRiveRuntime?'public, max-age=31536000, immutable':'public, max-age=86400');
+          if(compressed)res.setHeader('Content-Encoding','gzip');
+        }
+        return res.writeHead(200,{'content-type':type}).end(contents);
+      }
+      return json(res,404,{error:'Asset not found.'});
+    }
+    if(req.method==='GET'&&(path==='/favicon.ico'||path.startsWith('/favicons/')||path.startsWith('/_next/'))) {
+      return json(res,404,{error:'Asset not found.'});
     }
     if(!authorized(req)) {
       if(path==='/workspace'||path==='/workspace/') {

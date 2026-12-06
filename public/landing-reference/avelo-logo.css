@@ -1,4 +1,11 @@
-.avelo-wordmark {
+@font-face {
+  font-family: Avelo Display;
+  src: url("/_next/static/immutable/media/NaNSuperXSansDisplay_VF_TRIAL-s.p.2o67tkgpyox83.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+:is(.avelo-wordmark, :where(#__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"]))) {
   --avelo-disc: #68b958;
   position: relative;
   isolation: isolate;
@@ -7,11 +14,11 @@
   width: max-content;
   min-height: 1.65em;
   padding-inline: .32em .12em;
-  font: 850 1.55rem / 1 system-ui, sans-serif;
+  font: 850 1.55rem / 1 "Avelo Display", Arial, sans-serif;
   letter-spacing: -.075em;
   text-decoration: none;
 }
-.avelo-wordmark::before {
+:is(.avelo-wordmark, :where(#__next header a[aria-label="Back to Home"], #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])))::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -21,7 +28,9 @@
   border-radius: 50%;
   background: var(--avelo-disc);
 }
-:is(.workspace-header, .landing-footer) .avelo-wordmark {
+#__next :is(header a[aria-label="Back to Home"], footer .w-22:has(> svg[viewBox="0 0 133 22"])) > svg { display: none; }
+#__next :is(header a[aria-label="Back to Home"], footer .w-22:has(> svg[viewBox="0 0 133 22"]))::after { content: "AVELO"; }
+:is(.workspace-header .avelo-wordmark, #__next footer .w-22:has(> svg[viewBox="0 0 133 22"])) {
   --avelo-disc: #387747;
   color: #fafafa;
 }
