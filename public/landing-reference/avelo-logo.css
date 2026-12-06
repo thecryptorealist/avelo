@@ -49,7 +49,7 @@
     color: #18280e;
     animation: avelo-opening-out 4s ease both;
   }
-  .avelo-opening-mark { display: block; width: min(25vw, 12rem); overflow: visible; }
+  .avelo-opening-mark { display: block; width: min(34vw, 17rem); overflow: visible; }
   .avelo-opening-fill { animation: avelo-opening-fill 460ms ease-out 1160ms both; }
   .avelo-opening-trace {
     fill: none;
