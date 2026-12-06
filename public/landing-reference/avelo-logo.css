@@ -46,36 +46,58 @@
     place-items: center;
     pointer-events: none;
     background: #f4faed;
-    color: #090f05;
-    animation: avelo-opening-out 2s ease both;
+    color: #18280e;
+    animation: avelo-opening-out 2.3s ease both;
   }
-  .avelo-opening .avelo-wordmark { font-size: min(9.6vw, 8.5rem); }
-  .avelo-opening .avelo-wordmark::before {
-    animation: avelo-disc-travel 1.52s ease-in-out both, avelo-disc-hop 1.52s both, avelo-disc-appear 220ms ease-out both;
+  .avelo-opening-lockup {
+    display: flex;
+    align-items: center;
+    gap: 4%;
+    width: min(54vw, 26rem);
   }
-  .avelo-opening .avelo-wordmark span { animation: avelo-word-in 460ms cubic-bezier(.2,.7,.25,1) 100ms both; }
+  .avelo-opening-mark { flex: 0 0 37%; width: 37%; display: block; overflow: visible; }
+  .avelo-opening-fill { animation: avelo-opening-fill 350ms ease-out 740ms both; }
+  .avelo-opening-trace {
+    fill: none;
+    stroke: #18280e;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: avelo-opening-trace 980ms cubic-bezier(.37,.05,.4,1) both;
+  }
+  .avelo-opening-trace-accent {
+    stroke: #628545;
+    animation-duration: 660ms;
+    animation-delay: 300ms;
+  }
+  .avelo-opening-name {
+    overflow: hidden;
+    font: 820 min(16vw, 7.75rem) / 1.15 "Avelo Display", Arial, sans-serif;
+    letter-spacing: -.07em;
+  }
+  .avelo-opening-name > span {
+    display: block;
+    padding-inline-end: .07em;
+    animation: avelo-opening-word-in 480ms cubic-bezier(.2,.7,.25,1) 1020ms both;
+  }
 }
 
-@keyframes avelo-disc-travel {
-  0% { translate: max(-.65em, -8vw) 0; }
-  53% { translate: min(1.65em, 23vw) 0; }
-  100% { translate: 0 0; }
+@keyframes avelo-opening-trace {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
-@keyframes avelo-disc-hop {
-  0%, 53% { transform: translateY(0); animation-timing-function: ease-out; }
-  25% { transform: translateY(-.38em); animation-timing-function: ease-in; }
-  73% { transform: translateY(-.16em); animation-timing-function: cubic-bezier(.4, 0, .65, 1); }
-  100% { transform: translateY(0); }
-}
-@keyframes avelo-disc-appear {
+@keyframes avelo-opening-fill {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-@keyframes avelo-word-in {
-  from { opacity: 0; transform: translateY(.16em); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes avelo-opening-word-in {
+  from { opacity: 0; transform: translateX(-.18em); }
+  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes avelo-opening-out {
-  0%, 73% { opacity: 1; visibility: visible; }
+  0%, 77% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
