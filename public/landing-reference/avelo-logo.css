@@ -47,12 +47,12 @@
     pointer-events: none;
     background: #f4faed;
     color: #18280e;
-    animation: avelo-opening-out 2.3s ease both;
+    animation: avelo-opening-out 2s ease both;
   }
   .avelo-opening-lockup {
     display: flex;
     align-items: center;
-    gap: 4%;
+    gap: 1%;
     width: min(54vw, 26rem);
   }
   .avelo-opening-mark { flex: 0 0 37%; width: 37%; display: block; overflow: visible; }
