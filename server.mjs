@@ -36,7 +36,6 @@ const landingAssetTypes={
 function landingAsset(url) {
   let {pathname}=url;
   if(pathname==='/_next/image/') pathname=url.searchParams.get('url') || '';
-  pathname=pathname.replace(/^https:\/\/spadewp\.wpenginepowered\.com(?=\/wp-content\/uploads\/)/,'');
   if(!/^\/(?:_next\/static|wp-content\/uploads|landing-reference)\/(?:[\w@.-]+\/)*[\w@.-]+\.[a-z0-9]+$/i.test(pathname)
     || pathname.split('/').some(segment=>segment==='..'||segment==='.')) return null;
   const extension=pathname.split('.').at(-1).toLowerCase();
