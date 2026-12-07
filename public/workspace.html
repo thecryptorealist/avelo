@@ -53,7 +53,7 @@
         <form id="attach" class="stack"><label>Vault address<input name="address" placeholder="0x…" pattern="0x[a-fA-F0-9]{40}" required></label><button class="secondary">Load vault</button></form>
         <button class="primary" id="deploy">Deploy a vault</button>
         <div id="vault-info"></div>
-        <form id="background-pay" class="stack" hidden><h2>Background payment</h2><label>Recipient<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label>Testnet HYPE<input name="amount" required inputmode="decimal"></label><button class="secondary">Authorize and queue payment</button></form>
+        <form id="background-pay" class="stack" hidden><h2>Background payment</h2><label>Recipient<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label>HYPE amount<input name="amount" required inputmode="decimal"></label><label hidden>Operator payment token<input id="payment-token" name="paymentToken" type="password" autocomplete="off"></label><button class="secondary">Authorize and queue payment</button></form>
       </div><div class="card stack" id="controls" hidden>
         <h2>Vault controls</h2>
         <form id="fund" class="stack"><label>Deposit amount (HYPE)<input name="amount" inputmode="decimal" required></label><button class="secondary">Deposit</button></form>

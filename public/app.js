@@ -8,8 +8,8 @@ const notice=(text,error=false)=>{
   element.textContent=text;
   element.dataset.error=error;
 };
-async function api(path,method='GET',data) {
-  const res=await fetch('/api/'+path,{method,headers:data?{'content-type':'application/json'}:{},body:data?JSON.stringify(data):undefined});
+async function api(path,method='GET',data,headers={}) {
+  const res=await fetch('/api/'+path,{method,headers:data?{'content-type':'application/json',...headers}:headers,body:data?JSON.stringify(data):undefined});
   const result=await res.json();
   if(!res.ok) throw new Error(result.error);
   return result;
@@ -219,9 +219,10 @@ submit('file',async data=>{
   notice('Workspace file saved.');
   await refresh();
 });
-submit('background-pay',async data=>{
-  if(!confirm('Queue '+data.amount+' testnet HYPE to '+data.recipient+'?'))return;
-  await api('payments','POST',data);
+submit('background-pay',async ({paymentToken,amount,recipient})=>{
+  if(!confirm('Queue '+amount+' HYPE on '+chain.name+' to '+recipient+'?'))return;
+  const headers=chain.paymentTokenRequired?{authorization:'Bearer '+paymentToken}:{};
+  await api('payments','POST',{amount,recipient},headers);
   $('#background-pay').reset();
   notice('Payment queued. Follow its status in Workspace.');
   await refresh();
@@ -257,6 +258,9 @@ const hype=value=>{
 };
 const loadChain=api('chain').then(config=>{chain=config;
   $('#background-pay').hidden=!chain.backgroundPayments;
+  const paymentToken=$('#payment-token');
+  paymentToken.required=Boolean(chain.paymentTokenRequired);
+  paymentToken.closest('label').hidden=!chain.paymentTokenRequired;
   $('#wallet-status').textContent='Connect a browser wallet to use '+chain.name+' (chain '+chain.id+').';
   $('#deploy').textContent='Deploy a vault on '+chain.name;
   return config;}).catch(error=>{notice(error.message,true);return null;});

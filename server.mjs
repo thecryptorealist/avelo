@@ -6,7 +6,7 @@ import {workflows} from './workflows.mjs';
 import {openDatabase} from './database.mjs';
 import {inbound,safeEqual} from './integrations.mjs';
 import {filename} from './tools.mjs';
-import {paymentConfigured,paymentRequest} from './payments.mjs';
+import {mainnetVault,paymentConfigured,paymentRequest} from './payments.mjs';
 
 const railwayDomain=process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
 const railwayOrigin=railwayDomain?new URL('https://'+railwayDomain):null;
@@ -46,10 +46,8 @@ function landingAsset(url) {
   return [new URL('./public/landing-reference'+file,import.meta.url),landingAssetTypes[extension]];
 }
 const chain=railwayOrigin?{
-  id:99901,name:'Elysium Mainnet',symbol:'HYPE',
-  publicRpc:'https://rpc.elysium.kinetiq.xyz',
-  address:'0x391b2349F137aA319cdD2f9EB4362b55E21140e3',
-  backgroundPayments:false
+  ...mainnetVault,name:'Elysium Mainnet',symbol:'HYPE',
+  backgroundPayments:paymentConfigured(),paymentTokenRequired:true
 }:{
   id:99801,name:'Elysium Testnet',symbol:'HYPE',
   publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
@@ -198,12 +196,13 @@ const server=createServer(async (req,res)=>{
     }
     if(req.method==='DELETE'&&file)return await store.deleteFile(file[1])?json(res,200,{ok:true}):json(res,404,{error:'File not found.'});
     if(req.method==='POST'&&path==='/api/payments') {
-      if(railwayOrigin)return json(res,403,{error:'Background payments are unavailable in the public workspace. Use a connected wallet to approve payments.'});
       if(!chain.backgroundPayments)return json(res,503,{error:'Configure the Elysium background signer first.'});
+      if(railwayOrigin&&!safeEqual('Bearer '+process.env.LETRONNA_PAYMENT_TOKEN,req.headers.authorization))
+        return json(res,403,{error:'A valid operator payment token is required.'});
       const data=await body(req);
       let payment;
       try{payment=paymentRequest(data);}catch(error){return json(res,400,{error:error.message});}
-      return json(res,201,{id:await store.queue('payment','Pay '+payment.amount+' testnet HYPE to '+payment.recipient,JSON.stringify(payment),Date.now())});
+      return json(res,201,{id:await store.queue('payment','Pay '+payment.amount+' HYPE to '+payment.recipient,JSON.stringify({...payment,chainId:chain.id}),Date.now())});
     }
     if(req.method==='POST'&&path==='/api/memory') {
       const data=await body(req);
