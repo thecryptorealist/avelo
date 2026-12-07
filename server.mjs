@@ -8,9 +8,9 @@ import {inbound,safeEqual} from './integrations.mjs';
 import {filename} from './tools.mjs';
 import {paymentConfigured,paymentRequest} from './payments.mjs';
 
-const host=process.env.HOST || '127.0.0.1';
 const railwayDomain=process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
 const railwayOrigin=railwayDomain?new URL('https://'+railwayDomain):null;
+const host=process.env.HOST || (railwayOrigin?'0.0.0.0':'127.0.0.1');
 const configuredOrigin=process.env.LETRONNA_ORIGIN?new URL(process.env.LETRONNA_ORIGIN):railwayOrigin;
 const token=railwayOrigin?undefined:process.env.LETRONNA_ACCESS_TOKEN;
 if(host!=='127.0.0.1'&&configuredOrigin?.protocol!=='https:')
@@ -241,8 +241,8 @@ const server=createServer(async (req,res)=>{
 });
 server.listen(port,host,()=>{
   console.log('Letronna listening on '+host+':'+port);
-  // The SQLite queue is local to this container, so its worker must run here too.
-  if(!railwayOrigin||process.env.DATABASE_URL)return;
+  // Railway runs the web server and worker together so both use the same queue.
+  if(!railwayOrigin)return;
   const worker=spawn(process.execPath,[fileURLToPath(new URL('./worker.mjs',import.meta.url))],{stdio:'inherit'});
   let stopping=false;
   const stop=()=>{
