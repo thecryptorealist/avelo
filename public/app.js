@@ -255,7 +255,11 @@ const hype=value=>{
   const fraction=amount.slice(-18).replace(/0+$/,'');
   return amount.slice(0,-18)+(fraction?'.'+fraction:'')+' HYPE';
 };
-const loadChain=api('chain').then(config=>{chain=config;$('#background-pay').hidden=!chain.backgroundPayments;return config;}).catch(error=>{notice(error.message,true);return null;});
+const loadChain=api('chain').then(config=>{chain=config;
+  $('#background-pay').hidden=!chain.backgroundPayments;
+  $('#wallet-status').textContent='Connect a browser wallet to use '+chain.name+' (chain '+chain.id+').';
+  $('#deploy').textContent='Deploy a vault on '+chain.name;
+  return config;}).catch(error=>{notice(error.message,true);return null;});
 async function ensureChain() {
   await loadChain;
   if(!chain)throw new Error('Chain configuration could not be loaded. Refresh and try again.');
@@ -264,11 +268,11 @@ async function ensureChain() {
   try {await rpc('wallet_switchEthereumChain',[{chainId:id}]);}
   catch(e){
     if(e.code!==4902)throw e;
-    if(!chain.publicRpc)throw new Error('Add Elysium Testnet (99801) to your wallet, or configure a public RPC for Avelo.');
+    if(!chain.publicRpc)throw new Error('Add '+chain.name+' ('+chain.id+') to your wallet, or configure a public RPC for Avelo.');
     await rpc('wallet_addEthereumChain',[{chainId:id,chainName:chain.name,rpcUrls:[chain.publicRpc],nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18}}]);
     await rpc('wallet_switchEthereumChain',[{chainId:id}]);
   }
-  if(BigInt(await rpc('eth_chainId'))!==BigInt(id))throw new Error('Switch to Elysium Testnet to continue.');
+  if(BigInt(await rpc('eth_chainId'))!==BigInt(id))throw new Error('Switch to '+chain.name+' to continue.');
 }
 const callData=(signature,...words)=>{
   const selector=chain?.artifact?.methods?.[signature];
@@ -288,7 +292,7 @@ async function inspect(address) {
   addr(address);
   await ensureChain();
   const code=await rpc('eth_getCode',[address,'latest']);
-  if(code==='0x')throw new Error('No contract was found at this address on Elysium Testnet.');
+  if(code==='0x')throw new Error('No contract was found at this address on '+chain.name+'.');
   const block=await rpc('eth_getBlockByNumber',['latest',false]);
   const day=BigInt(block.timestamp)/86400n;
   const read=(method,...args)=>rpc('eth_call',[{to:address,data:callData(method,...args)},block.number]);
@@ -300,7 +304,7 @@ async function inspect(address) {
   if(request!==vaultRequest)return;
   vault=address;
   $('#attach input').value=address;
-  localStorage.setItem('letronna:vault:99801',address);
+  localStorage.setItem('letronna:vault:'+chain.id,address);
   $('#vault-info').replaceChildren(...[
     'Vault '+vault,'Balance '+hype(balance),'Owner 0x'+owner.slice(-40),'Operator 0x'+operator.slice(-40),
     'Daily limit '+hype(daily),'Spent today (UTC) '+hype(spent),
@@ -317,7 +321,7 @@ async function connect() {
   account=address;
   $('#connect').textContent=address.slice(0,6)+'…'+address.slice(-4);
   $('#wallet-status').textContent=address;
-  const saved=localStorage.getItem('letronna:vault:99801')||chain.address;
+  const saved=localStorage.getItem('letronna:vault:'+chain.id)||chain.address;
   if(saved)await inspect(saved);
 }
 $('#connect').onclick=()=>{history.replaceState(null,'','#wallet');showCurrentView();connect().catch(e=>notice(e.message,true));};

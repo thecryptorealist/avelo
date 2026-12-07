@@ -45,10 +45,17 @@ function landingAsset(url) {
   const file=pathname.replace(/^\/landing-reference\//,'/');
   return [new URL('./public/landing-reference'+file,import.meta.url),landingAssetTypes[extension]];
 }
-const chain={id:99801,name:'Elysium Testnet',symbol:'HYPE',
-  publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || (railwayOrigin?'https://testnet-rpc.elysium.kinetiq.xyz':''),
-  address:process.env.ELYSIUM_VAULT_ADDRESS || (railwayOrigin?'0x391b2349F137aA319cdD2f9EB4362b55E21140e3':''),
-  backgroundPayments:!railwayOrigin&&(process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured())};
+const chain=railwayOrigin?{
+  id:99901,name:'Elysium Mainnet',symbol:'HYPE',
+  publicRpc:'https://rpc.elysium.kinetiq.xyz',
+  address:'0x391b2349F137aA319cdD2f9EB4362b55E21140e3',
+  backgroundPayments:false
+}:{
+  id:99801,name:'Elysium Testnet',symbol:'HYPE',
+  publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
+  address:process.env.ELYSIUM_VAULT_ADDRESS || '',
+  backgroundPayments:process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured()
+};
 const json=(res,status,value)=>res.writeHead(status,{'content-type':'application/json; charset=utf-8'}).end(JSON.stringify(value));
 
 async function rawBody(req) {

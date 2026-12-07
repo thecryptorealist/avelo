@@ -49,9 +49,9 @@
     <section data-panel="wallet" hidden>
       <div class="intro"><h1>Spending vault</h1><p>Fund a vault and constrain an operator’s payments using limits enforced onchain.</p></div>
       <div class="work-grid"><div class="card stack">
-        <h2>Vault connection</h2><p id="wallet-status">Connect a browser wallet to use Elysium Testnet (chain 99801).</p>
+        <h2>Vault connection</h2><p id="wallet-status">Connect a browser wallet to use the vault.</p>
         <form id="attach" class="stack"><label>Vault address<input name="address" placeholder="0x…" pattern="0x[a-fA-F0-9]{40}" required></label><button class="secondary">Load vault</button></form>
-        <button class="primary" id="deploy">Deploy a testnet vault</button>
+        <button class="primary" id="deploy">Deploy a vault</button>
         <div id="vault-info"></div>
         <form id="background-pay" class="stack" hidden><h2>Background payment</h2><label>Recipient<input name="recipient" required pattern="0x[a-fA-F0-9]{40}"></label><label>Testnet HYPE<input name="amount" required inputmode="decimal"></label><button class="secondary">Authorize and queue payment</button></form>
       </div><div class="card stack" id="controls" hidden>
