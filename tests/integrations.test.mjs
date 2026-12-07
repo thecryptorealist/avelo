@@ -11,6 +11,12 @@ test('Telegram checks its configured chat and parses a run command',()=>{
   const request=inbound('telegram',{'x-telegram-bot-api-secret-token':'telegram-secret'},payload);
   assert.equal(request.event,'telegram:4');
   assert.equal(request.input.goal,'Write a note');
+  assert.equal(request.response.method,'sendMessage');
+  assert.equal(request.response.chat_id,'123');
+  const start=Buffer.from(JSON.stringify({message:{chat:{id:123},text:'/start'}}));
+  const help=inbound('telegram',{'x-telegram-bot-api-secret-token':'telegram-secret'},start);
+  assert.equal(help.input,undefined);
+  assert.match(help.response.text,/Send \/run/);
 });
 test('Slack verifies its signature over the exact body',()=>{
   process.env.LETRONNA_SLACK_SIGNING_SECRET='slack-secret';

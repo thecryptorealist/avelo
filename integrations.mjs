@@ -20,9 +20,18 @@ export function inbound(service,headers,raw) {
     const data=parse(raw);
     const chat=String(data?.message?.chat?.id??'');
     if(!process.env.LETRONNA_TELEGRAM_CHAT || !safeEqual(chat,process.env.LETRONNA_TELEGRAM_CHAT))return {status:403};
-    const match=data?.message?.text?.match(/^\/run(?:@\w+)?\s+([\s\S]+)/);
+    const text=data?.message?.text;
+    const match=text?.match(/^\/run(?:@\w+)?\s+([\s\S]+)/);
     const input=textTask(match?.[1]);
-    return input&&Number.isSafeInteger(data.update_id)?{input,event:'telegram:'+data.update_id,response:{ok:true}}:{response:{ok:true}};
+    if(input&&Number.isSafeInteger(data.update_id)) {
+      return {input,event:'telegram:'+data.update_id,response:{
+        method:'sendMessage',chat_id:chat,text:'Avelo queued your task. Open the Runs tab in the Avelo workspace to follow it.'
+      }};
+    }
+    if(/^\/(?:start|run)(?:@\w+)?\s*$/.test(text||'')) {
+      return {response:{method:'sendMessage',chat_id:chat,text:'Send /run followed by your task. For example: /run Create a launch checklist.'}};
+    }
+    return {response:{ok:true}};
   }
   if(service==='slack') {
     const secret=process.env.LETRONNA_SLACK_SIGNING_SECRET;
