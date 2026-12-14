@@ -1,0 +1,123 @@
+footer > svg { display: none; }
+
+.agent-hero-holder > :first-child { display: none; }
+.agent-hero {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  color: #14290f;
+  container-type: inline-size;
+}
+.agent-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 960px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.agent-floor {
+  position: absolute;
+  inset: 24% 25% 0;
+  background-image: linear-gradient(#48783e28 1px, transparent 1px), linear-gradient(90deg, #48783e28 1px, transparent 1px);
+  background-size: 25px 25px;
+  transform: rotateX(58deg) scale(1.15);
+  mask-image: radial-gradient(ellipse at center, black 16%, transparent 68%);
+}
+.agent-stack {
+  position: absolute;
+  top: 51%;
+  left: 50%;
+  width: 32%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotateX(53deg) rotateZ(-31deg);
+  transform-style: preserve-3d;
+}
+.agent-plane {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  border: 1px solid #385431;
+  border-radius: 12px;
+  box-shadow: 0 6px 0 #46643e, 0 7px 0 #385431;
+  background: #edf5e4;
+  color: #284422;
+}
+.agent-plane > span {
+  position: absolute;
+  top: 8%;
+  left: 8%;
+  font-size: clamp(7px, 1.2cqw, 11px);
+  letter-spacing: .1em;
+}
+.agent-plane-base { transform: translateZ(-62px); background: #cbdac0; box-shadow: 0 9px 0 #48653e, 0 10px 0 #385431, 7px 14px 25px #213d2438; }
+.agent-plane-context { transform: translateZ(0); background: repeating-linear-gradient(90deg, #dfead4 0 1px, transparent 1px 20px), #f2f7ec; }
+.agent-plane-context i { display: block; width: 12cqw; height: 2px; background: #829875; margin: 6px; }
+.agent-plane-runtime { transform: translateZ(66px); background: radial-gradient(circle at center, #eff7e6 24%, #d4e3ca); }
+.agent-core { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; width: 11cqw; aspect-ratio: 1; padding: 7px; border: 1px solid #59794b; }
+.agent-core b { background: #637e56; border-radius: 1px; }
+.agent-core b:nth-child(2n) { background: #b8cda7; }
+.agent-core b:nth-child(5) { background: #315b27; }
+.agent-card {
+  position: absolute;
+  display: grid;
+  gap: 5px;
+  padding: 9px 12px;
+  border: 1px solid #617c56;
+  background: #f6faef;
+  text-align: left;
+  box-shadow: 3px 4px 0 #627b5440;
+}
+.agent-card span { font-size: clamp(8px, 1.1cqw, 10px); letter-spacing: .08em; }
+.agent-card strong { font-size: clamp(10px, 1.55cqw, 14px); font-weight: 600; }
+.agent-task { top: 38%; left: 6%; }
+.agent-tool { top: 65%; left: 16%; }
+.agent-output { top: 49%; right: 6%; background: #e1edcc; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-stack { animation: agent-turn 8s ease-in-out 1.65s infinite alternate; }
+  .agent-plane-base { animation: agent-unfold-base .85s cubic-bezier(.2,.75,.25,1) both; }
+  .agent-plane-runtime { animation: agent-unfold-runtime .85s cubic-bezier(.2,.75,.25,1) both; }
+  .agent-card { animation: agent-card-enter .45s ease-out both; }
+  .agent-task { animation-delay: .22s; }
+  .agent-tool { animation-delay: .62s; }
+  .agent-output { animation-delay: 1.04s; }
+}
+@keyframes agent-turn {
+  from { transform: translate(-50%, -50%) rotateX(53deg) rotateZ(-31deg); }
+  to { transform: translate(-50%, -52%) rotateX(59deg) rotateZ(-16deg); }
+}
+@keyframes agent-unfold-base { from { transform: translateZ(-6px); } }
+@keyframes agent-unfold-runtime { from { transform: translateZ(8px); } }
+@keyframes agent-card-enter {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@media (max-width: 639px) {
+  .agent-hero-holder:has(.agent-hero) { min-height: 220px; }
+  .agent-stack { top: 46%; width: 38%; }
+  .agent-plane { border-radius: 6px; }
+  .agent-plane-base { transform: translateZ(-29px); }
+  .agent-plane-runtime { transform: translateZ(33px); }
+  .agent-card { gap: 3px; padding: 5px 6px; }
+  .agent-task { top: 24%; left: 1%; }
+  .agent-tool { top: 66%; left: 2%; }
+  .agent-output { top: 51%; right: 1%; }
+}
+
+:root { color-scheme: light; }
+
+@media (max-width: 63.999rem) {
+  header button[aria-controls="mobile-navigation"] {
+    min-width: 44px;
+    min-height: 44px;
+    justify-items: end;
+  }
+}
+
+main section:is(#overview, #capabilities, #memory, #agents, #workflows, #api) {
+  scroll-margin-top: calc(var(--header-height, 72px) + 12px);
+}
+
+/* The shared API illustration includes two side-by-side panels. */
+#api img[alt="Docs Layer 1"] { clip-path: inset(0 0 0 44.5%); }
+#api div:has(> picture > img[alt="Docs Layer 2"]) { display: none; }

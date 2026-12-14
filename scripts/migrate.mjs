@@ -6,7 +6,7 @@ const client=new pg.Client({connectionString:process.env.DATABASE_URL,connection
 try {
   await client.connect();
   await client.query(await readFile(new URL('../supabase/migrations/20261202000100_workspace.sql',import.meta.url),'utf8'));
-  console.log('Letronna PostgreSQL schema is ready.');
+  console.log('MOTIVE PostgreSQL schema is ready.');
 } catch {
   console.error('Database migration failed. Check the connection and schema privileges.');
   process.exitCode=1;

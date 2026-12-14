@@ -25,7 +25,7 @@ export function inbound(service,headers,raw) {
     const input=textTask(match?.[1]);
     if(input&&Number.isSafeInteger(data.update_id)) {
       return {input,event:'telegram:'+data.update_id,response:{
-        method:'sendMessage',chat_id:chat,text:'Avelo queued your task. Open the Runs tab in the Avelo workspace to follow it.'
+        method:'sendMessage',chat_id:chat,text:'MOTIVE queued your task. Open the Runs tab in the MOTIVE workspace to follow it.'
       }};
     }
     if(/^\/(?:start|run)(?:@\w+)?\s*$/.test(text||'')) {
@@ -42,7 +42,7 @@ export function inbound(service,headers,raw) {
     const data=new URLSearchParams(raw.toString());
     if(!process.env.LETRONNA_SLACK_TEAM || data.get('team_id')!==process.env.LETRONNA_SLACK_TEAM)return {status:403};
     const input=textTask(data.get('text'));
-    return input&&data.get('trigger_id')?{input,event:'slack:'+data.get('trigger_id'),response:{response_type:'ephemeral',text:'Letronna queued the workflow.'}}
+    return input&&data.get('trigger_id')?{input,event:'slack:'+data.get('trigger_id'),response:{response_type:'ephemeral',text:'MOTIVE queued the workflow.'}}
       :{response:{response_type:'ephemeral',text:'Provide an objective to queue a workflow.'}};
   }
   if(service==='discord') {
@@ -56,7 +56,7 @@ export function inbound(service,headers,raw) {
     if(!process.env.LETRONNA_DISCORD_GUILD || data?.guild_id!==process.env.LETRONNA_DISCORD_GUILD)return {status:403};
     const input=textTask(data?.data?.options?.find(item=>item.name==='objective')?.value);
     return data?.data?.name==='run'&&data?.id&&input?
-      {input,event:'discord:'+data.id,response:{type:4,data:{content:'Letronna queued the workflow.',flags:64}}}
+      {input,event:'discord:'+data.id,response:{type:4,data:{content:'MOTIVE queued the workflow.',flags:64}}}
       :{response:{type:4,data:{content:'Use /run with an objective.',flags:64}}};
   }
   return {status:404};

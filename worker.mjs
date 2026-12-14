@@ -2,7 +2,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {openDatabase} from './database.mjs';
 import {gather} from './tools.mjs';
-import {pay} from './payments.mjs';
+
 import {spawn} from 'node:child_process';
 
 function escapeHtml(value) {
@@ -76,7 +76,7 @@ function runScript(source) {
 class WorkflowConfigurationError extends Error {}
 
 async function produce(job,store) {
-  if(job.kind==='payment')return pay(job,store);
+  if(job.kind==='payment')throw Error('Automated payments are disabled.');
   if(job.kind==='script') {
     if(/^web:\s/m.test(job.notes))throw new Error('Scripts must be supplied directly or kept in workspace files.');
     const {notes,sources}=await gather(job,store);
@@ -138,7 +138,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   });
   await report();
   const heartbeat=setInterval(()=>Promise.resolve().then(report).catch(()=>console.error('Worker heartbeat failed.')),5000);
-  console.log('Letronna worker is polling the workspace queue.');
+  console.log('MOTIVE worker is polling the workspace queue.');
   while(active) {
     try {
       if(!await step(store))await wait(400);

@@ -4,7 +4,5 @@
 !*.mjs
 !public/
 !public/**
-!contracts/
-!contracts/**
 !scripts/
 !scripts/**

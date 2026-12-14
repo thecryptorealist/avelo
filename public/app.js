@@ -1,7 +1,7 @@
 const $=selector=>document.querySelector(selector);
 const make=(tag,text,css)=>Object.assign(document.createElement(tag),{textContent:text,className:css??''});
-let chain, account, vault, transactionBusy=false;
-const provider=()=>window.ethereum;
+let account, transactionBusy=false;
+const provider=()=>window.phantom?.solana||window.solana;
 const notice=(text,error=false)=>{
   const element=$('#notice');
   element.hidden=false;
@@ -173,7 +173,7 @@ async function refreshRuntime() {
     online?'Background worker is processing the queue.':'Start the worker to process queued runs.',
     online?(state.worker.model?'Model endpoint configured':'Live model endpoint required for agent teams'):'Model status unavailable',
     online?state.worker.webOrigins+' approved web origins':'Web source status unavailable',
-    state.payments?'Background payment queue enabled':'Background payment queue disabled',
+    'SOL transfers require wallet approval',
     state.protected?'Workspace access token enabled':'Local workspace access',
     state.database==='postgres'?'PostgreSQL database':'SQLite database'
   ].map(text=>make('p',text,'entry')));
@@ -200,6 +200,18 @@ function submit(id,handler) {
     finally{if(button)button.disabled=false;}
   });
 }
+const examples={
+  brief:['Write a product launch brief','Audience: product leads\nGoal: invite the first 50 teams\nChannel: email'],
+  checklist:['Plan a release checklist','Review the landing page\nTest the signup flow\nSchedule the launch email'],
+  page:['Build an event page','MOTIVE community meetup\nFriday, 4 pm\nBring a project to share.']
+};
+const example=new URLSearchParams(location.search).get('example');
+if(Object.hasOwn(examples,example)){
+  const fields=$('#create').elements;
+  fields.kind.value=example;
+  [fields.goal.value,fields.notes.value]=examples[example];
+}
+
 submit('create',async data=>{
   if(data.due)data.due=new Date(data.due).toISOString();
   await api('runs','POST',data);
@@ -219,167 +231,107 @@ submit('file',async data=>{
   notice('Workspace file saved.');
   await refresh();
 });
-submit('background-pay',async ({paymentToken,amount,recipient})=>{
-  if(!confirm('Queue '+amount+' HYPE on '+chain.name+' to '+recipient+'?'))return;
-  const headers=chain.paymentTokenRequired?{authorization:'Bearer '+paymentToken}:{};
-  await api('payments','POST',{amount,recipient},headers);
-  $('#background-pay').reset();
-  notice('Payment queued. Follow its status in Workspace.');
-  await refresh();
-});
 refresh().catch(e=>notice(e.message,true));
 refreshRuntime().catch(()=>{});
 setInterval(()=>refreshRuntime().catch(()=>{}),5000);
 setInterval(()=>refresh().catch(()=>{}),2000);
 
-const rpc=(method,params=[])=>{
-  if(!provider())throw new Error('Install or open a browser wallet.');
-  return provider().request({method,params});
-};
-const hex=number=>'0x'+BigInt(number).toString(16);
-const addr=value=>{
-  if(!/^0x[\da-f]{40}$/i.test(value))throw new Error('Enter a valid wallet address.');
-  return value.slice(2).toLowerCase().padStart(64,'0');
-};
-const word=value=>{
-  const integer=BigInt(value);
-  if(integer<0n||integer>=2n**256n)throw new Error('Amount is out of range.');
-  return integer.toString(16).padStart(64,'0');
-};
-const wei=value=>{
-  if(!/^\d{1,30}(\.\d{1,18})?$/.test(value))throw new Error('Enter a HYPE amount with up to 18 decimal places.');
-  const [whole,fraction='']=value.split('.');
-  return BigInt(whole+fraction.padEnd(18,'0'));
-};
-const hype=value=>{
-  const amount=BigInt(value).toString().padStart(19,'0');
-  const fraction=amount.slice(-18).replace(/0+$/,'');
-  return amount.slice(0,-18)+(fraction?'.'+fraction:'')+' HYPE';
-};
-const loadChain=api('chain').then(config=>{chain=config;
-  $('#background-pay').hidden=!chain.backgroundPayments;
-  const paymentToken=$('#payment-token');
-  paymentToken.required=Boolean(chain.paymentTokenRequired);
-  paymentToken.closest('label').hidden=!chain.paymentTokenRequired;
-  $('#wallet-status').textContent='Connect a browser wallet to use '+chain.name+' (chain '+chain.id+').';
-  $('#deploy').textContent='Deploy a vault on '+chain.name;
-  return config;}).catch(error=>{notice(error.message,true);return null;});
-async function ensureChain() {
-  await loadChain;
-  if(!chain)throw new Error('Chain configuration could not be loaded. Refresh and try again.');
-  const id=hex(chain.id);
-  if(BigInt(await rpc('eth_chainId'))===BigInt(id))return;
-  try {await rpc('wallet_switchEthereumChain',[{chainId:id}]);}
-  catch(e){
-    if(e.code!==4902)throw e;
-    if(!chain.publicRpc)throw new Error('Add '+chain.name+' ('+chain.id+') to your wallet, or configure a public RPC for Avelo.');
-    await rpc('wallet_addEthereumChain',[{chainId:id,chainName:chain.name,rpcUrls:[chain.publicRpc],nativeCurrency:{name:'HYPE',symbol:'HYPE',decimals:18}}]);
-    await rpc('wallet_switchEthereumChain',[{chainId:id}]);
-  }
-  if(BigInt(await rpc('eth_chainId'))!==BigInt(id))throw new Error('Switch to '+chain.name+' to continue.');
-}
-const callData=(signature,...words)=>{
-  const selector=chain?.artifact?.methods?.[signature];
-  if(!selector)throw new Error('Compile AgentVault and restart Avelo.');
-  return '0x'+selector+words.join('');
-};
-let vaultRequest=0;
-function resetVault() {
-  vaultRequest++;
-  vault=undefined;
-  $('#controls').hidden=true;
-  $('#vault-info').replaceChildren();
-}
-async function inspect(address) {
-  resetVault();
-  const request=vaultRequest;
-  addr(address);
-  await ensureChain();
-  const code=await rpc('eth_getCode',[address,'latest']);
-  if(code==='0x')throw new Error('No contract was found at this address on '+chain.name+'.');
-  const block=await rpc('eth_getBlockByNumber',['latest',false]);
-  const day=BigInt(block.timestamp)/86400n;
-  const read=(method,...args)=>rpc('eth_call',[{to:address,data:callData(method,...args)},block.number]);
-  const [owner,operator,daily,per,balance,spent]=await Promise.all([
-    read('owner()'),read('operator()'),read('dailyLimit()'),read('paymentLimit()'),
-    rpc('eth_getBalance',[address,block.number]),read('spent(uint256)',word(day))
-  ]);
-  if([owner,operator,daily,per,spent].some(value=>!/^0x[0-9a-f]{64}$/i.test(value)))throw new Error('This address does not expose the AgentVault interface.');
-  if(request!==vaultRequest)return;
-  vault=address;
-  $('#attach input').value=address;
-  localStorage.setItem('letronna:vault:'+chain.id,address);
-  $('#vault-info').replaceChildren(...[
-    'Vault '+vault,'Balance '+hype(balance),'Owner 0x'+owner.slice(-40),'Operator 0x'+operator.slice(-40),
-    'Daily limit '+hype(daily),'Spent today (UTC) '+hype(spent),
-    'Remaining today '+hype(BigInt(daily)>BigInt(spent)?BigInt(daily)-BigInt(spent):0n),'Per-payment limit '+hype(per)
-  ].map(text=>make('p',text)));
-  $('#controls').hidden=false;
-  for (const id of ['policy','allow','withdraw']) $('#'+id).hidden=account?.toLowerCase()!=='0x'+owner.slice(-40).toLowerCase();
-  $('#pay').hidden=account?.toLowerCase()!=='0x'+operator.slice(-40).toLowerCase();
-}
-async function connect() {
-  const [address]=await rpc('eth_requestAccounts');
-  if(!address)throw new Error('No wallet account selected.');
-  await ensureChain();
-  account=address;
-  $('#connect').textContent=address.slice(0,6)+'…'+address.slice(-4);
-  $('#wallet-status').textContent=address;
-  const saved=localStorage.getItem('letronna:vault:'+chain.id)||chain.address;
-  if(saved)await inspect(saved);
-}
-$('#connect').onclick=()=>{history.replaceState(null,'','#wallet');showCurrentView();connect().catch(e=>notice(e.message,true));};
-function walletChanged() {
-  resetVault();
+import {mainnet,sol,lamports} from './solana.mjs';
+const sdk=window.solanaWeb3;
+let rpc,wallet;
+const sendButton=$('#send button');
+function resetWallet(){
   account=undefined;
-  $('#connect').textContent='Connect wallet';
-  $('#wallet-status').textContent='Reconnect your wallet to use the vault.';
+  sendButton.disabled=true;
+  $('#connect').textContent=$('#wallet-action').textContent='Connect wallet';
+  $('#wallet-status').textContent='Connect Phantom to see your SOL balance.';
 }
-provider()?.on?.('accountsChanged',walletChanged);
-provider()?.on?.('chainChanged',walletChanged);
-async function transaction(options) {
-  if(transactionBusy)throw new Error('Wait for the current wallet operation.');
+async function balance(actor){
+  const value=await rpc.getBalance(actor);
+  if(account===actor)$('#wallet-status').textContent=sol(value)+' · '+actor;
+}
+async function connect(){
+  const current=provider();
+  if(!current?.signTransaction)throw Error('Open MOTIVE in Phantom or install its browser extension.');
+  if(wallet!==current){
+    wallet=current;
+    wallet.on?.('accountChanged',resetWallet);
+    wallet.on?.('disconnect',resetWallet);
+  }
+  resetWallet();
+  const {publicRpc}=await api('chain');
+  rpc=new sdk.Connection(publicRpc,'confirmed');
+  await mainnet(rpc);
+  const {publicKey}=await wallet.connect();
+  const actor=new sdk.PublicKey(publicKey.toString());
+  account=actor;
+  await balance(actor);
+  if(account!==actor)return;
+  $('#connect').textContent=String(actor).slice(0,5)+'…'+String(actor).slice(-4);
+  $('#wallet-action').textContent='Disconnect wallet';
+  sendButton.disabled=false;
+}
+$('#connect').onclick=()=>{
+  history.replaceState(null,'','#wallet');
+  showCurrentView();
+  if(!transactionBusy)(account?balance(account):connect()).catch(e=>notice(e.message,true));
+};
+$('#wallet-action').onclick=async()=>{
+  if(transactionBusy)return;
+  if(!account)return $('#connect').click();
+  resetWallet();
+  try{await wallet.disconnect();}catch(e){notice(e.message,true);}
+};
+
+submit('send',async data=>{
+  if(transactionBusy||!account)throw Error('Connect your wallet first.');
+  const actor=account;
+  const recipient=data.recipient.trim();
+  const toPubkey=new sdk.PublicKey(recipient);
+  if(toPubkey.toBase58()!==recipient||!sdk.PublicKey.isOnCurve(toPubkey.toBytes())||toPubkey.equals(sdk.PublicKey.default))
+    throw Error('Enter a valid Solana wallet address.');
+  const amount=lamports(data.amount);
+  const receipt=$('#receipt');
   transactionBusy=true;
-  try {
-    if(!account)await connect();
-    await ensureChain();
-    const [from]=await rpc('eth_accounts');
-    if(!from)throw new Error('Reconnect your wallet.');
-    const hash=await rpc('eth_sendTransaction',[{from,...options}]);
-    notice('Awaiting Elysium confirmation for '+hash);
-    for(let i=0;i<45;i++) {
-      if(BigInt(await rpc('eth_chainId'))!==BigInt(chain.id))throw new Error('Switch back to Elysium to verify '+hash);
-      const receipt=await rpc('eth_getTransactionReceipt',[hash]);
-      if(receipt) {
-        if(BigInt(receipt.status)!==1n)throw new Error('Transaction reverted: '+hash);
-        notice('Confirmed on Elysium: '+hash);
-        return receipt;
+  let submitted=false;
+  try{
+    await mainnet(rpc);
+    const latest=await rpc.getLatestBlockhash();
+    const tx=new sdk.Transaction({feePayer:actor,...latest}).add(
+      sdk.SystemProgram.transfer({fromPubkey:actor,toPubkey,lamports:amount}));
+    const message=tx.compileMessage();
+    const {value:fee}=await rpc.getFeeForMessage(message);
+    if(fee===null)throw Error('Unable to estimate the network fee. Try again.');
+    if(BigInt(await rpc.getBalance(actor))<amount+BigInt(fee))throw Error('Insufficient SOL for the transfer and network fee.');
+    if(account!==actor||wallet.publicKey?.toString()!==String(actor))throw Error('Wallet changed. Reconnect and review again.');
+    if(!confirm('Solana Mainnet\nFrom '+actor+'\nTo '+recipient+'\nSend '+sol(amount)+'\nNetwork fee '+sol(fee)+'\nContinue to your wallet?'))return;
+    const expected=tx.serializeMessage();
+    const signed=await wallet.signTransaction(tx);
+    if(account!==actor||!expected.equals(signed.serializeMessage()))throw Error('Wallet or transfer changed. Nothing sent.');
+    const raw=signed.serialize();
+    submitted=true;
+    receipt.textContent='Submitting transfer…';
+    const signature=await rpc.sendRawTransaction(raw);
+    const link=make('a','View on Solana Explorer');
+    link.href='https://explorer.solana.com/tx/'+encodeURIComponent(signature);
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    receipt.replaceChildren('Awaiting confirmation. ',link);
+    for(let i=0;i<60;i++){
+      const {value}=await rpc.getSignatureStatus(signature,{searchTransactionHistory:true});
+      if(value?.err){receipt.replaceChildren('Transfer failed. ',link);return;}
+      if(['confirmed','finalized'].includes(value?.confirmationStatus)){
+        receipt.replaceChildren('Confirmed · '+sol(amount)+' to '+recipient+' · ',link);
+        $('#send').reset();
+        balance(actor).catch(()=>{});
+        return;
       }
       await new Promise(resolve=>setTimeout(resolve,1500));
     }
-    throw new Error('Confirmation is still pending: '+hash);
-  } finally {transactionBusy=false;}
-}
-submit('attach',async data=>{if(!account)await connect();await inspect(data.address);});
-$('#deploy').onclick=async()=>{
-  try {
-    if(!account)await connect();
-    if(!chain.artifact)throw new Error('Compile AgentVault before deployment.');
-    const {contractAddress}=await transaction({data:chain.artifact.bytecode+addr(account)});
-    if(!contractAddress)throw new Error('The receipt has no deployed vault address.');
-    await inspect(contractAddress);
-  }catch(error){notice(error.message,true);}
-};
-function vaultTransaction(id,build) {
-  submit(id,async data=>{
-    const address=vault;
-    if(!address)throw new Error('Load a vault first.');
-    await transaction({to:address,...build(data)});
-    await inspect(address);
-  });
-}
-vaultTransaction('fund',data=>({value:hex(wei(data.amount))}));
-vaultTransaction('policy',data=>({data:callData('setPolicy(address,uint256,uint256)',addr(data.operator),word(wei(data.daily)),word(wei(data.per)))}));
-vaultTransaction('allow',data=>({data:callData('setRecipient(address,bool)',addr(data.recipient),word(data.enabled?1:0))}));
-vaultTransaction('pay',data=>({data:callData('pay(bytes32,address,uint256)',crypto.randomUUID().replaceAll('-','').padStart(64,'0'),addr(data.recipient),word(wei(data.amount)))}));
-vaultTransaction('withdraw',data=>({data:callData('withdraw(uint256)',word(wei(data.amount)))}));
+    throw Error('Confirmation pending.');
+  }catch(e){
+    if(!submitted)throw e;
+    receipt.prepend('Check wallet activity before retrying. ');
+    throw Error('Transfer status uncertain. Check wallet activity before retrying.');
+  }finally{transactionBusy=false;}
+});

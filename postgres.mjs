@@ -6,7 +6,7 @@ export async function openPostgres(connectionString) {
     connectionString, max:5, connectionTimeoutMillis:8000,
     types:{getTypeParser:(id,format)=>id===20&&format!=='binary'?Number:pg.types.getTypeParser(id,format)}
   });
-  pool.on('error',()=>console.error('Letronna PostgreSQL idle connection closed unexpectedly.'));
+  pool.on('error',()=>console.error('MOTIVE PostgreSQL idle connection closed unexpectedly.'));
   const query=(sql,params)=>pool.query(sql,params);
   const all=async(sql,params)=>(await query(sql,params)).rows;
   const one=async(sql,params)=>(await all(sql,params))[0];

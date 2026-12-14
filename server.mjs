@@ -6,12 +6,15 @@ import {workflows} from './workflows.mjs';
 import {openDatabase} from './database.mjs';
 import {inbound,safeEqual} from './integrations.mjs';
 import {filename} from './tools.mjs';
-import {mainnetVault,paymentConfigured,paymentRequest} from './payments.mjs';
+
 
 const railwayDomain=process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
 const railwayOrigin=railwayDomain?new URL('https://'+railwayDomain):null;
 const host=process.env.HOST || (railwayOrigin?'0.0.0.0':'127.0.0.1');
-const configuredOrigin=process.env.LETRONNA_ORIGIN?new URL(process.env.LETRONNA_ORIGIN):railwayOrigin;
+const originSetting=process.env.LETRONNA_ORIGIN?.trim();
+const configuredOrigin=originSetting
+  ? new URL(/^[\w.-]+(?::\d+)?\/?$/.test(originSetting) ? 'https://'+originSetting : originSetting)
+  : railwayOrigin;
 const token=railwayOrigin?undefined:process.env.LETRONNA_ACCESS_TOKEN;
 if(host!=='127.0.0.1'&&configuredOrigin?.protocol!=='https:')
   throw new Error('Public binding requires an HTTPS origin.');
@@ -26,6 +29,8 @@ const staticFiles={
   '/workspace':['workspace.html','text/html; charset=utf-8'],
   '/workspace/':['workspace.html','text/html; charset=utf-8'],
   '/landing.css':['landing.css','text/css; charset=utf-8'],
+  '/solana.mjs':['solana.mjs','text/javascript'],
+  '/solana.js':['../node_modules/@solana/web3.js/lib/index.iife.min.js','text/javascript'],
   '/app.js':['app.js','text/javascript; charset=utf-8'],
   '/style.css':['style.css','text/css; charset=utf-8']
 };
@@ -45,15 +50,9 @@ function landingAsset(url) {
   const file=pathname.replace(/^\/landing-reference\//,'/');
   return [new URL('./public/landing-reference'+file,import.meta.url),landingAssetTypes[extension]];
 }
-const chain=railwayOrigin?{
-  ...mainnetVault,name:'Elysium Mainnet',symbol:'HYPE',
-  backgroundPayments:paymentConfigured(),paymentTokenRequired:true
-}:{
-  id:99801,name:'Elysium Testnet',symbol:'HYPE',
-  publicRpc:process.env.ELYSIUM_PUBLIC_RPC_URL || '',
-  address:process.env.ELYSIUM_VAULT_ADDRESS || '',
-  backgroundPayments:process.env.LETRONNA_BACKGROUND_PAYMENTS==='1'||paymentConfigured()
-};
+const chain={id:'mainnet-beta',name:'Solana Mainnet',symbol:'SOL',backgroundPayments:false,
+  publicRpc:process.env.SOLANA_PUBLIC_RPC_URL||'https://api.mainnet-beta.solana.com'};
+if(new URL(chain.publicRpc).protocol!=='https:')throw Error('Use an HTTPS Solana endpoint.');
 const json=(res,status,value)=>res.writeHead(status,{'content-type':'application/json; charset=utf-8'}).end(JSON.stringify(value));
 
 async function rawBody(req) {
@@ -84,7 +83,7 @@ function authorized(req) {
 const server=createServer(async (req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+  res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' "+new URL(chain.publicRpc).origin+"; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
   const requestUrl=new URL(req.url,'http://localhost');
   const path=requestUrl.pathname;
   if(req.method==='GET'&&path==='/health')return json(res,200,{ok:true});
@@ -142,7 +141,7 @@ const server=createServer(async (req,res)=>{
     }
     if(!authorized(req)) {
       if(path==='/workspace'||path==='/workspace/') {
-        res.setHeader('WWW-Authenticate','Basic realm="Letronna"');
+        res.setHeader('WWW-Authenticate','Basic realm="MOTIVE"');
       }
       return json(res,401,{error:'Sign in with the workspace access token.'});
     }
@@ -167,8 +166,8 @@ const server=createServer(async (req,res)=>{
     }
     if(req.method==='GET'&&path==='/api/state') return json(res,200,await store.state());
     if(req.method==='GET'&&path==='/api/chain') {
-      const artifact=await readFile(new URL('./artifacts/AgentVault.json',import.meta.url),'utf8').then(JSON.parse).catch(()=>null);
-      return json(res,200,{...chain,artifact});
+      return json(res,200,chain);
+
     }
     if(req.method==='POST'&&path==='/api/runs') {
       const data=await body(req);
@@ -196,13 +195,7 @@ const server=createServer(async (req,res)=>{
     }
     if(req.method==='DELETE'&&file)return await store.deleteFile(file[1])?json(res,200,{ok:true}):json(res,404,{error:'File not found.'});
     if(req.method==='POST'&&path==='/api/payments') {
-      if(!chain.backgroundPayments)return json(res,503,{error:'Configure the Elysium background signer first.'});
-      if(railwayOrigin&&!safeEqual('Bearer '+process.env.LETRONNA_PAYMENT_TOKEN,req.headers.authorization))
-        return json(res,403,{error:'A valid operator payment token is required.'});
-      const data=await body(req);
-      let payment;
-      try{payment=paymentRequest(data);}catch(error){return json(res,400,{error:error.message});}
-      return json(res,201,{id:await store.queue('payment','Pay '+payment.amount+' HYPE to '+payment.recipient,JSON.stringify({...payment,chainId:chain.id}),Date.now())});
+      return json(res,403,{error:'Approve SOL transfers in your wallet.'});
     }
     if(req.method==='POST'&&path==='/api/memory') {
       const data=await body(req);
@@ -242,11 +235,11 @@ const server=createServer(async (req,res)=>{
       return;
     }
     console.error(error.message);
-    return json(res,500,{error:'Letronna could not complete the request.'});
+    return json(res,500,{error:'MOTIVE could not complete the request.'});
   }
 });
 server.listen(port,host,()=>{
-  console.log('Letronna listening on '+host+':'+port);
+  console.log('MOTIVE listening on '+host+':'+port);
   // Railway runs the web server and worker together so both use the same queue.
   if(!railwayOrigin)return;
   const worker=spawn(process.execPath,[fileURLToPath(new URL('./worker.mjs',import.meta.url))],{stdio:'inherit'});
@@ -259,7 +252,7 @@ server.listen(port,host,()=>{
   };
   const workerFailed=()=>{
     if(stopping)return;
-    console.error('Avelo’s Railway worker stopped unexpectedly.');
+    console.error('MOTIVE’s Railway worker stopped unexpectedly.');
     process.exitCode=1;
     stop();
   };

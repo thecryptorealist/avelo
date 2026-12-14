@@ -1,0 +1,60 @@
+.avelo-site-mark {
+  display: block;
+  width: 44px;
+  height: 32px;
+  object-fit: contain;
+}
+.workspace-header .avelo-site-mark,
+#__next footer .avelo-site-mark {
+  box-sizing: content-box;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: #f4faed;
+}
+
+.avelo-opening { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .avelo-opening {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    background: #f4faed;
+    color: #18280e;
+    animation: avelo-opening-out 4s ease both;
+  }
+  .avelo-opening-mark { display: block; width: min(34vw, 17rem); overflow: visible; }
+  .avelo-opening-fill { animation: avelo-opening-fill 460ms ease-out 1160ms both; }
+  .avelo-opening-trace {
+    fill: none;
+    stroke: #18280e;
+    stroke-width: 1.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: avelo-opening-trace 1500ms cubic-bezier(.37,.05,.4,1) both;
+  }
+  .avelo-opening-trace-accent {
+    stroke: #628545;
+    animation-duration: 920ms;
+    animation-delay: 520ms;
+  }
+}
+
+@keyframes avelo-opening-trace {
+  0% { stroke-dashoffset: 1; opacity: 1; }
+  78% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes avelo-opening-fill {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes avelo-opening-out {
+  0%, 84% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
